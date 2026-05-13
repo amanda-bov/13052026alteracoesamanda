@@ -1,0 +1,192 @@
+---
+title: "Plano Mais Produção"
+subtitle: "Análise da Evolução dos Investimentos no Triênio 2023–2025"
+author: "Equipe de Política Industrial"
+date: today
+lang: pt-BR
+jupyter: python3
+format:
+  html:
+    theme: flatly
+    number-sections: false
+    code-fold: true
+    code-tools: true
+    code-summary: "Ver código"
+    embed-resources: true
+    fig-width: 11
+    fig-height: 6
+    fig-dpi: 150
+execute:
+  warning: false
+  echo: false
+---
+
+<!--
+  IMPORTANTE: este documento executa o pipeline Python e recebe
+  os DataFrames em memória (sem arquivos intermediários).
+
+  Para executar o pipeline:
+      python -m src.pmp_financiamento
+
+  Depois renderize o Quarto:
+      quarto render 07_pmp.qmd
+-->
+
+```{python}
+#| label: setup
+#| include: false
+
+# Executa o pipeline e recebe os dados processados em memória
+import pandas as pd
+import matplotlib.pyplot as plt
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path.cwd()))
+
+# Funções de plotagem (sem lógica de processamento)
+from src.visualizacao import (
+    grafico_evolucao_total,
+    grafico_evolucao_missao,
+    grafico_evolucao_fonte,
+    grafico_evolucao_regiao,
+    grafico_evolucao_uf,
+    mapa_investimento_uf,
+    grafico_share_missao,
+    adicionar_nota_rodape,
+    exibir_kpis,
+    tabela_resumo_html,
+    NOTA_EXCLUSAO_BB,
+)
+
+from src.pmp_financiamento import PMPFinanciamento
+
+pipeline = PMPFinanciamento(caminho_config="config.yml", fonte="xlsx")
+pipeline.carregar().processar()
+dados_processados = pipeline.dados_processados
+
+consolidado     = dados_processados["consolidado"]
+missoes         = dados_processados["missoes"]
+fontes          = dados_processados["fontes"]
+ufs             = dados_processados["ufs"]
+uf_missao       = dados_processados["uf_missao"]
+regioes         = dados_processados["regioes"]
+tabela_resumo   = dados_processados["tabela_resumo"]
+kpis_triplo     = dados_processados["kpis_triplo"]
+```
+
+## Sumário Executivo
+
+O **Plano Mais Produção (PMP)** é o programa federal de fomento à indústria
+brasileira, estruturado em torno de seis missões estratégicas e operado por
+seis fontes de financiamento (BNDES, Banco do Brasil, CAIXA, BNB, BASA e Finep).
+Esta seção apresenta a análise da execução do PMP no **triênio 2023–2025**.
+
+```{python}
+#| label: kpis
+
+exibir_kpis(kpis_triplo)
+```
+
+::: {.callout-note}
+Nos gráficos por UF, foram excluídos **R$ 87,4 bi** do Banco do Brasil
+(operações sem desagregação geográfica no painel original).
+:::
+
+---
+
+## Evolução do Investimento Total
+
+```{python}
+#| label: fig-evolucao-total
+#| fig-cap: Evolução do investimento PMP no triênio 2023–2025
+
+fig = grafico_evolucao_total(consolidado)
+plt.show()
+```
+
+---
+
+## Evolução por Missão Estratégica
+
+```{python}
+#| label: fig-evolucao-missao
+#| fig-cap: Investimento PMP por Missão (2023–2025)
+
+fig = grafico_evolucao_missao(missoes)
+plt.show()
+```
+
+### Participação relativa de cada missão
+
+```{python}
+#| label: fig-share-missao
+#| fig-cap: Participação % de cada missão no total anual
+
+fig = grafico_share_missao(missoes)
+plt.show()
+```
+
+---
+
+## Composição por Fonte de Recurso
+
+```{python}
+#| label: fig-fonte
+#| fig-cap: Composição do investimento por banco público
+
+fig = grafico_evolucao_fonte(fontes)
+plt.show()
+```
+
+---
+
+## Distribuição Regional
+
+::: {.callout-note}
+Os gráficos a seguir excluem operações sem UF identificada (Banco do Brasil,
+**R$ 87,4 bi** no triênio), conforme apontado nas notas de rodapé.
+:::
+
+### Evolução por Região
+
+```{python}
+#| label: fig-regiao
+#| fig-cap: Evolução do PMP por região (2023–2025)
+
+fig = grafico_evolucao_regiao(regioes, marcar_titulo=True)
+adicionar_nota_rodape(fig, NOTA_EXCLUSAO_BB)
+plt.show()
+```
+
+### Top 10 UFs
+
+```{python}
+#| label: fig-uf
+#| fig-cap: Top 10 UFs — evolução do investimento triênio
+
+fig = grafico_evolucao_uf(ufs, n_top=10, marcar_titulo=True)
+adicionar_nota_rodape(fig, NOTA_EXCLUSAO_BB)
+plt.show()
+```
+
+### Concentração UF × Missão
+
+```{python}
+#| label: fig-mapa-uf
+#| fig-cap: Distribuição geográfica do investimento PMP por UF (acumulado 2023–2025)
+
+fig = mapa_investimento_uf(ufs, marcar_titulo=True)
+adicionar_nota_rodape(fig, NOTA_EXCLUSAO_BB)
+plt.show()
+```
+
+---
+
+## Tabela-resumo
+
+```{python}
+#| label: tbl-resumo
+
+tabela_resumo_html(tabela_resumo)
+```
